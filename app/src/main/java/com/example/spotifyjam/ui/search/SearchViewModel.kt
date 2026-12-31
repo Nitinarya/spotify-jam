@@ -10,6 +10,7 @@ import com.example.spotifyjam.domain.model.LibraryTrack
 import com.example.spotifyjam.domain.model.Track
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -25,21 +26,34 @@ enum class SearchTab { JAMENDO, LIBRARY }
 data class SearchUiState(
     val tab: SearchTab = SearchTab.JAMENDO,
     val query: String = "",
+    /** Jamendo catalog hits. */
     val results: List<Track> = emptyList(),
+    /** Shared Google Drive folder hits (stream URLs ready for jam). */
+    val driveResults: List<Track> = emptyList(),
     val library: List<LibraryTrack> = emptyList(),
     val isLoading: Boolean = false,
     val isHost: Boolean = false,
     val message: String? = null,
     val error: String? = null,
     val done: Boolean = false,
-)
+) {
+    val filteredLibrary: List<LibraryTrack>
+        get() {
+            val q = query.trim()
+            if (q.isEmpty()) return library
+            return library.filter {
+                it.trackName.contains(q, ignoreCase = true) ||
+                    it.artistName.contains(q, ignoreCase = true)
+            }
+        }
+}
 
 @HiltViewModel
 class SearchViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val jamendoRepository: JamendoRepository,
     private val roomRepository: RoomRepository,
-    libraryRepository: LibraryRepository,
+    private val libraryRepository: LibraryRepository,
 ) : ViewModel() {
 
     private val roomId: String = checkNotNull(savedStateHandle["roomId"])
@@ -66,32 +80,56 @@ class SearchViewModel @Inject constructor(
 
     fun selectTab(tab: SearchTab) {
         _form.update { it.copy(tab = tab, error = null, message = null) }
+        // Re-run search when switching tabs so Drive/Jamendo stay in sync with the query.
+        onQueryChange(_form.value.query)
     }
 
     fun onQueryChange(value: String) {
         _form.update { it.copy(query = value, error = null, message = null) }
         searchJob?.cancel()
-        if (_form.value.tab != SearchTab.JAMENDO) return
-        if (value.trim().length < 2) {
-            _form.update { it.copy(results = emptyList(), isLoading = false) }
+        val q = value.trim()
+        if (q.length < 2) {
+            _form.update {
+                it.copy(
+                    results = emptyList(),
+                    driveResults = emptyList(),
+                    isLoading = false,
+                )
+            }
             return
         }
         searchJob = viewModelScope.launch {
             delay(350)
-            _form.update { it.copy(isLoading = true) }
-            jamendoRepository.search(value)
-                .onSuccess { tracks ->
-                    _form.update { it.copy(isLoading = false, results = tracks) }
+            _form.update { it.copy(isLoading = true, error = null) }
+
+            val driveDeferred = async { libraryRepository.searchDrive(q) }
+            val jamendoDeferred = async {
+                if (_form.value.tab == SearchTab.JAMENDO) {
+                    jamendoRepository.search(q)
+                } else {
+                    Result.success(emptyList())
                 }
-                .onFailure { e ->
-                    _form.update {
-                        it.copy(
-                            isLoading = false,
-                            error = e.message ?: "Search failed",
-                            results = emptyList(),
-                        )
-                    }
-                }
+            }
+
+            val drive = driveDeferred.await()
+            val jamendo = jamendoDeferred.await()
+
+            val driveTracks = drive.getOrDefault(emptyList())
+            val jamendoTracks = jamendo.getOrDefault(emptyList())
+            val errors = listOfNotNull(
+                drive.exceptionOrNull()?.message?.let { "Drive: $it" },
+                jamendo.exceptionOrNull()?.message?.let { "Jamendo: $it" },
+            )
+
+            _form.update {
+                it.copy(
+                    isLoading = false,
+                    driveResults = driveTracks,
+                    results = jamendoTracks,
+                    error = errors.takeIf { e -> e.isNotEmpty() && driveTracks.isEmpty() && jamendoTracks.isEmpty() }
+                        ?.joinToString(" · "),
+                )
+            }
         }
     }
 

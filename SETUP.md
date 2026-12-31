@@ -52,13 +52,21 @@ Sign in once in the browser as **nitinjam036@gmail.com** when it opens.
 If it asks for **Google Cloud Terms of Service**, accept them at  
 https://console.cloud.google.com/welcome and re-run `npm run setup`.
 
-API listens on `http://localhost:8787`.
+API listens on `http://localhost:8787` for local dev.
+
+**Hosted API (Render):** `https://jamendo-jam-library-api.onrender.com`  
+Health: `GET /health` → `{"ok":true,"service":"jam-library-api",...}`  
+Dashboard: [jamendo-jam-library-api](https://dashboard.render.com/web/srv-dcqvtijtqb8s73fu8sfg)  
+Source: [github.com/Nitinarya/spotify-jam](https://github.com/Nitinarya/spotify-jam) (`backend/`)
+
+On the **free** plan the service sleeps after idle; the first request may take ~30–60s to wake.
 
 Flow:
 1. App uploads a song → API starts a Drive resumable upload into **JamendoJam Songs**
 2. File lands in that Gmail Drive folder
 3. Metadata is saved in Aiven (`objectKey` = Drive file id)
 4. Jam play URL streams from Drive via `GET /v1/library/stream/:fileId`
+5. Search in the app also hits `GET /v1/library/search?q=` (Drive folder by name). Host **Play now** writes that stream URL into Firebase RTDB so every room member hears the same track (no custom sockets — Firebase is the jam sync bus).
 
 ## 3. Jamendo
 
@@ -68,11 +76,14 @@ Flow:
 
 ```properties
 jamendo.client.id=YOUR_REAL_CLIENT_ID
-library.api.base.url=http://10.0.2.2:8787/
+# Phones anywhere (HTTPS) — recommended for real devices + jams:
+library.api.base.url=https://jamendo-jam-library-api.onrender.com/
 ```
 
-- Emulator → `http://10.0.2.2:8787/`
-- Physical phone → `http://YOUR_LAN_IP:8787/` (also allow that host in `network_security_config.xml` if using HTTP)
+- **Production / physical phones:** `https://jamendo-jam-library-api.onrender.com/` (HTTPS, no LAN or Mac backend required)
+- Emulator + local API → `http://10.0.2.2:8787/`
+- USB debugging → `http://127.0.0.1:8787/` + `adb reverse tcp:8787 tcp:8787`
+- Same Wi‑Fi LAN (local only) → `http://YOUR_LAN_IP:8787/` (HTTP; configure `network_security_config.xml` if needed)
 
 ## 4. JDK (if building from Cursor)
 
@@ -86,7 +97,7 @@ Then: `./gradlew --stop && ./gradlew :app:assembleDebug`
 
 ## 5. Run
 
-1. Start library API (`cd backend && npm run dev`).
+1. Library API: use Render URL above **or** start locally (`cd backend && npm run dev`).
 2. Sync Gradle / run the Android app.
 3. Two devices → create/join room (Firebase).
 4. **My uploads** → pick audio → syncs to **Google Drive**; Aiven stores Drive file id + play URL.

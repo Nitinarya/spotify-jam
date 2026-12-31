@@ -1,0 +1,24 @@
+meta {
+  name: search-drive
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/v1/library/search?q={{searchQuery}}
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{firebaseIdToken}}
+}
+
+vars:pre-request {
+  searchQuery: example
+}
+
+docs {
+  Search audio files in the Google Drive jam folder by name.
+  Returns jam-ready remoteUrl stream links.
+}

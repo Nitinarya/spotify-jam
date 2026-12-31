@@ -33,7 +33,19 @@ data class RemoteLibraryTrackDto(
     val objectKey: String? = null,
     val remoteUrl: String,
     val thumbnailUrl: String? = null,
-)
+    val source: String? = null,
+    val sourceFileName: String? = null,
+) {
+    fun toJamTrack(): com.example.spotifyjam.domain.model.Track =
+        com.example.spotifyjam.domain.model.Track(
+            trackId = id.ifBlank { "drive_${objectKey.orEmpty()}" },
+            trackName = trackName,
+            artistName = artistName?.ifBlank { null } ?: "Google Drive",
+            imageUrl = thumbnailUrl.orEmpty(),
+            audioUrl = remoteUrl,
+            durationMs = durationMs ?: 0L,
+        )
+}
 
 data class SaveTrackResponse(
     val track: RemoteLibraryTrackDto,

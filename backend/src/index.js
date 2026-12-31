@@ -56,6 +56,21 @@ app.get("/v1/library/tracks", requireUser, async (req, res) => {
   }
 });
 
+/** Search songs in the shared Google Drive jam folder by file name. */
+app.get("/v1/library/search", requireUser, async (req, res) => {
+  try {
+    const q = String(req.query.q || "").trim();
+    if (q.length < 1) {
+      return res.json({ tracks: [], query: q });
+    }
+    const tracks = await drive.searchFolderByName(q, { limit: 25 });
+    res.json({ tracks, query: q });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: e.message || "drive search failed" });
+  }
+});
+
 app.post("/v1/library/tracks", requireUser, async (req, res) => {
   try {
     const id = String(req.body.id || req.body.trackId || "").trim();

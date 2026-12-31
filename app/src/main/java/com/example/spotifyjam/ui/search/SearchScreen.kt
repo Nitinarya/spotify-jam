@@ -40,7 +40,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.example.spotifyjam.domain.model.LibraryTrack
-import com.example.spotifyjam.domain.model.SyncStatus
 import com.example.spotifyjam.domain.model.Track
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -80,7 +79,7 @@ fun SearchScreen(
                 FilterChip(
                     selected = state.tab == SearchTab.JAMENDO,
                     onClick = { viewModel.selectTab(SearchTab.JAMENDO) },
-                    label = { Text("Jamendo") },
+                    label = { Text("Jamendo + Drive") },
                 )
                 FilterChip(
                     selected = state.tab == SearchTab.LIBRARY,
@@ -90,59 +89,103 @@ fun SearchScreen(
             }
             Spacer(Modifier.height(12.dp))
 
-            when (state.tab) {
-                SearchTab.JAMENDO -> {
-                    OutlinedTextField(
-                        value = state.query,
-                        onValueChange = viewModel::onQueryChange,
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Song or artist") },
-                        singleLine = true,
-                    )
-                    Spacer(Modifier.height(8.dp))
+            OutlinedTextField(
+                value = state.query,
+                onValueChange = viewModel::onQueryChange,
+                modifier = Modifier.fillMaxWidth(),
+                label = {
                     Text(
-                        "Open Jamendo catalog (indie / Creative Commons).",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        when (state.tab) {
+                            SearchTab.JAMENDO -> "Song, artist, or Drive file"
+                            SearchTab.LIBRARY -> "Search uploads / Drive"
+                        },
                     )
-                    Spacer(Modifier.height(12.dp))
-                    if (state.isLoading) {
-                        CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
-                    } else {
+                },
+                singleLine = true,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                when (state.tab) {
+                    SearchTab.JAMENDO ->
+                        "Searches Jamendo and your Google Drive jam folder. Play now syncs to everyone in the room."
+                    SearchTab.LIBRARY ->
+                        "Local uploads plus matching files in Google Drive. Only cloud URLs can jam with friends."
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(12.dp))
+
+            if (state.isLoading) {
+                CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
+            } else {
+                when (state.tab) {
+                    SearchTab.JAMENDO -> {
                         LazyColumn(
                             contentPadding = PaddingValues(bottom = 24.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            items(state.results, key = { it.trackId }) { track ->
-                                TrackRow(
-                                    track = track,
-                                    isHost = state.isHost,
-                                    onAdd = { viewModel.addToQueue(track) },
-                                    onPlayNow = { viewModel.playNow(track) },
-                                )
+                            if (state.driveResults.isNotEmpty()) {
+                                item(key = "hdr-drive") {
+                                    SectionHeader("From Google Drive")
+                                }
+                                items(state.driveResults, key = { "d-${it.trackId}" }) { track ->
+                                    TrackRow(
+                                        track = track,
+                                        isHost = state.isHost,
+                                        onAdd = { viewModel.addToQueue(track) },
+                                        onPlayNow = { viewModel.playNow(track) },
+                                    )
+                                }
+                            }
+                            if (state.results.isNotEmpty()) {
+                                item(key = "hdr-jamendo") {
+                                    SectionHeader("From Jamendo")
+                                }
+                                items(state.results, key = { "j-${it.trackId}" }) { track ->
+                                    TrackRow(
+                                        track = track,
+                                        isHost = state.isHost,
+                                        onAdd = { viewModel.addToQueue(track) },
+                                        onPlayNow = { viewModel.playNow(track) },
+                                    )
+                                }
                             }
                         }
                     }
-                }
 
-                SearchTab.LIBRARY -> {
-                    Text(
-                        "Only synced uploads can be shared in a jam (friends need the cloud URL).",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    LazyColumn(
-                        contentPadding = PaddingValues(bottom = 24.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        items(state.library, key = { it.id }) { item ->
-                            LibraryTrackRow(
-                                item = item,
-                                isHost = state.isHost,
-                                onAdd = { viewModel.addLibraryToQueue(item) },
-                                onPlayNow = { viewModel.playLibraryNow(item) },
-                            )
+                    SearchTab.LIBRARY -> {
+                        val filtered = state.filteredLibrary
+                        LazyColumn(
+                            contentPadding = PaddingValues(bottom = 24.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            if (state.driveResults.isNotEmpty()) {
+                                item(key = "hdr-drive-lib") {
+                                    SectionHeader("From Google Drive")
+                                }
+                                items(state.driveResults, key = { "d-${it.trackId}" }) { track ->
+                                    TrackRow(
+                                        track = track,
+                                        isHost = state.isHost,
+                                        onAdd = { viewModel.addToQueue(track) },
+                                        onPlayNow = { viewModel.playNow(track) },
+                                    )
+                                }
+                            }
+                            if (filtered.isNotEmpty()) {
+                                item(key = "hdr-local") {
+                                    SectionHeader("On this phone")
+                                }
+                                items(filtered, key = { "l-${it.id}" }) { item ->
+                                    LibraryTrackRow(
+                                        item = item,
+                                        isHost = state.isHost,
+                                        onAdd = { viewModel.addLibraryToQueue(item) },
+                                        onPlayNow = { viewModel.playLibraryNow(item) },
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -156,6 +199,16 @@ fun SearchScreen(
             }
         }
     }
+}
+
+@Composable
+private fun SectionHeader(title: String) {
+    Text(
+        title,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
+    )
 }
 
 @Composable

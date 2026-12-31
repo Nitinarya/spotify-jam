@@ -10,6 +10,7 @@ import com.example.spotifyjam.data.library.remote.S3Uploader
 import com.example.spotifyjam.data.library.remote.SaveTrackRequest
 import com.example.spotifyjam.domain.model.LibraryTrack
 import com.example.spotifyjam.domain.model.SyncStatus
+import com.example.spotifyjam.domain.model.Track
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -156,6 +157,18 @@ class LibraryRepository @Inject constructor(
             thumbnailUrl = saved.thumbnailUrl.orEmpty(),
             lastError = "",
         )
+    }
+
+    /**
+     * Search audio files in the shared Google Drive jam folder by name.
+     * Results already include HTTPS stream URLs safe to put in a Firebase jam.
+     */
+    suspend fun searchDrive(query: String): Result<List<Track>> = runCatching {
+        val q = query.trim()
+        if (q.isEmpty()) return@runCatching emptyList()
+        withTimeout(URL_TIMEOUT_MS) {
+            libraryApi.searchDrive(q).tracks.map { it.toJamTrack() }
+        }
     }
 
     suspend fun deleteTrack(trackId: String) {

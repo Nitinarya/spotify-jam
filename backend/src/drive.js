@@ -165,6 +165,59 @@ export async function deleteObject(fileId) {
 }
 
 /**
+ * Search audio files in the Jam Drive folder by name (case-insensitive contains).
+ * Returns jam-ready tracks with stream URLs both listeners can play.
+ */
+export async function searchFolderByName(query, { limit = 25 } = {}) {
+  const q = String(query || "").trim();
+  if (q.length < 1) return [];
+
+  const escaped = q.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+  const driveQuery = [
+    `'${folderId}' in parents`,
+    "trashed = false",
+    `name contains '${escaped}'`,
+  ].join(" and ");
+
+  const listed = await drive.files.list({
+    q: driveQuery,
+    spaces: "drive",
+    pageSize: Math.min(Math.max(Number(limit) || 25, 1), 50),
+    fields: "files(id,name,mimeType,size,appProperties)",
+    orderBy: "modifiedTime desc",
+  });
+
+  const files = listed.data.files || [];
+  const audioish = files.filter((f) => {
+    const mime = String(f.mimeType || "").toLowerCase();
+    const name = String(f.name || "").toLowerCase();
+    if (mime.startsWith("audio/")) return true;
+    return /\.(mp3|m4a|aac|wav|ogg|flac|opus)$/i.test(name);
+  });
+
+  return Promise.all(
+    audioish.map(async (f) => {
+      const fileId = f.id;
+      const remoteUrl = await createPlayUrl(fileId);
+      const props = f.appProperties || {};
+      const baseName = String(f.name || "Untitled").replace(/\.[^.]+$/, "") || String(f.name);
+      return {
+        id: `drive_${fileId}`,
+        trackName: baseName,
+        artistName: "Google Drive",
+        durationMs: 0,
+        objectKey: fileId,
+        remoteUrl,
+        thumbnailUrl: "",
+        source: "google-drive",
+        ownerUid: props.ownerUid || null,
+        sourceFileName: f.name || baseName,
+      };
+    }),
+  );
+}
+
+/**
  * Stream a Drive file to the HTTP response (supports Range for ExoPlayer seek).
  */
 export async function streamFile(fileId, req, res) {
