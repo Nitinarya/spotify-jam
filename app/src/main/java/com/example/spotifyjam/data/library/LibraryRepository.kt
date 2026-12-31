@@ -50,6 +50,7 @@ class LibraryRepository @Inject constructor(
             trackName = title?.trim()?.takeIf { it.isNotEmpty() } ?: imported.displayName,
             artistName = artist?.trim()?.takeIf { it.isNotEmpty() } ?: "Me",
             localPath = imported.localPath,
+            sourceFileName = imported.sourceFileName,
             durationMs = imported.durationMs,
             syncStatus = SyncStatus.PENDING.name,
         )
@@ -110,12 +111,17 @@ class LibraryRepository @Inject constructor(
         require(file.exists()) { "Local file missing on this phone" }
         require(file.length() > 0L) { "Local file is empty" }
 
-        val contentType = guessContentType(file.name)
+        val driveFileName = track.sourceFileName.takeIf { it.isNotBlank() }
+            ?: run {
+                val ext = file.name.substringAfterLast('.', "mp3")
+                "${track.trackName}.$ext"
+            }
+        val contentType = guessContentType(driveFileName)
         val presign = withTimeout(URL_TIMEOUT_MS) {
             libraryApi.presign(
                 PresignRequest(
                     trackId = track.id,
-                    fileName = file.name,
+                    fileName = driveFileName,
                     contentType = contentType,
                 ),
             )

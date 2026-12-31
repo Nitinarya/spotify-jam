@@ -13,6 +13,8 @@ data class LocalTrackEntity(
     val trackName: String,
     val artistName: String,
     val localPath: String,
+    /** Original filename from device (e.g. song.mp3) for cloud upload naming. */
+    val sourceFileName: String = "",
     val remoteUrl: String = "",
     /** Google Drive file id (not Firebase path). */
     val storagePath: String = "",

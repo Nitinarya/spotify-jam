@@ -37,11 +37,15 @@ export function objectKeyFor(ownerUid, trackId, fileName) {
   return `pending/${ownerUid}/${trackId}/${safeName}`;
 }
 
-function driveFileName(ownerUid, trackId, fileName) {
-  const safeName = String(fileName || "audio.mp3")
-    .replace(/[^a-zA-Z0-9._-]/g, "_")
-    .slice(0, 120);
-  return `${ownerUid}_${trackId}_${safeName}`;
+/** Human-readable Drive name — track id / owner live in appProperties. */
+function driveFileName(fileName) {
+  const raw = String(fileName || "audio.mp3").trim() || "audio.mp3";
+  const safeName = raw
+    .replace(/[\\/:*?"<>|]/g, "_")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 200);
+  return safeName || "audio.mp3";
 }
 
 async function getAccessToken() {
@@ -59,7 +63,7 @@ export async function createUploadUrl(ownerUid, trackId, fileName, contentType) 
   const mimeType = contentType || "audio/mpeg";
   const accessToken = await getAccessToken();
   const metadata = {
-    name: driveFileName(ownerUid, trackId, fileName),
+    name: driveFileName(fileName),
     parents: [folderId],
     mimeType,
     appProperties: {

@@ -13,7 +13,10 @@ import javax.inject.Singleton
 data class ImportedAudioFile(
     val trackId: String,
     val localPath: String,
+    /** Title without extension (for UI). */
     val displayName: String,
+    /** Original picker filename, e.g. file_example_MP3_700KB.mp3 — used for Drive upload name. */
+    val sourceFileName: String,
     val durationMs: Long,
 )
 
@@ -23,8 +26,10 @@ class LocalAudioStore @Inject constructor(
 ) {
     fun importFromUri(uri: Uri): ImportedAudioFile {
         val trackId = UUID.randomUUID().toString()
-        val displayName = queryDisplayName(uri) ?: "Uploaded track"
-        val extension = displayName.substringAfterLast('.', "mp3").ifBlank { "mp3" }
+        val sourceFileName = queryDisplayName(uri)?.trim()?.takeIf { it.isNotEmpty() }
+            ?: "uploaded_track.mp3"
+        val displayName = sourceFileName.substringBeforeLast('.').ifBlank { sourceFileName }
+        val extension = sourceFileName.substringAfterLast('.', "mp3").ifBlank { "mp3" }
         val dir = File(context.filesDir, "uploads").apply { mkdirs() }
         val outFile = File(dir, "$trackId.$extension")
         context.contentResolver.openInputStream(uri)?.use { input ->
@@ -35,7 +40,8 @@ class LocalAudioStore @Inject constructor(
         return ImportedAudioFile(
             trackId = trackId,
             localPath = outFile.absolutePath,
-            displayName = displayName.substringBeforeLast('.').ifBlank { displayName },
+            displayName = displayName,
+            sourceFileName = sourceFileName,
             durationMs = durationMs,
         )
     }
