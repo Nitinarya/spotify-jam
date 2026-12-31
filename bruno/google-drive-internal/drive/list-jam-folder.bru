@@ -1,0 +1,27 @@
+meta {
+  name: GET List Jam Folder Files
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/drive/v3/files?q='{{folderId}}'+in+parents+and+trashed=false&fields=files(id,name,mimeType,size,appProperties)&pageSize=50
+  body: none
+  auth: none
+}
+
+params:query {
+  q: '{{folderId}}'+in+parents+and+trashed=false
+  fields: files(id,name,mimeType,size,appProperties)
+  pageSize: 50
+}
+
+headers {
+  Authorization: Bearer {{accessToken}}
+  X-Goog-User-Project: {{quotaProject}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.files: isDefined
+}

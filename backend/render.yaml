@@ -1,0 +1,28 @@
+# Optional Blueprint — primary deploy uses MCP create_web_service.
+# Keep for reproducible config.
+services:
+  - type: web
+    name: jamendo-jam-library-api
+    runtime: node
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    plan: free
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: DEV_SKIP_AUTH
+        value: "true"
+      - key: GOOGLE_OAUTH_CLIENT_ID
+        sync: false
+      - key: GOOGLE_OAUTH_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_DRIVE_REFRESH_TOKEN
+        sync: false
+      - key: GOOGLE_DRIVE_FOLDER_ID
+        sync: false
+      - key: GOOGLE_CLOUD_QUOTA_PROJECT
+        sync: false
+      - key: PUBLIC_API_BASE_URL
+        sync: false

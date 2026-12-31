@@ -1,0 +1,25 @@
+meta {
+  name: GET Stream File Media
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/drive/v3/files/{{fileId}}?alt=media
+  body: none
+  auth: none
+}
+
+params:query {
+  alt: media
+}
+
+headers {
+  Authorization: Bearer {{accessToken}}
+  X-Goog-User-Project: {{quotaProject}}
+  Range: bytes=0-1023
+}
+
+assert {
+  res.status: in [200, 206]
+}

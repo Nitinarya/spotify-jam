@@ -1,0 +1,25 @@
+meta {
+  name: GET File Metadata
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/drive/v3/files/{{fileId}}?fields=id,name,mimeType,size,appProperties,parents
+  body: none
+  auth: none
+}
+
+params:query {
+  fields: id,name,mimeType,size,appProperties,parents
+}
+
+headers {
+  Authorization: Bearer {{accessToken}}
+  X-Goog-User-Project: {{quotaProject}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.id: isDefined
+}

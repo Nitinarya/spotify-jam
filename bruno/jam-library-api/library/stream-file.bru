@@ -1,0 +1,19 @@
+meta {
+  name: GET Stream File
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/v1/library/stream/{{fileId}}
+  body: none
+  auth: none
+}
+
+headers {
+  Range: bytes=0-1023
+}
+
+assert {
+  res.status: in [200, 206]
+}

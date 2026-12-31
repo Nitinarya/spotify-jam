@@ -1,0 +1,19 @@
+meta {
+  name: DELETE Track
+  type: http
+  seq: 4
+}
+
+delete {
+  url: {{baseUrl}}/v1/library/tracks/{{trackId}}
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{firebaseIdToken}}
+}
+
+assert {
+  res.status: eq 200
+}

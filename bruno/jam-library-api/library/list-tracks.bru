@@ -1,0 +1,20 @@
+meta {
+  name: GET List Tracks
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/v1/library/tracks
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{firebaseIdToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.tracks: isDefined
+}

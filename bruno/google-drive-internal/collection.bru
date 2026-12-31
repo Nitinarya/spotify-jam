@@ -1,0 +1,13 @@
+meta {
+  name: Google Drive Internal APIs
+}
+
+vars:pre-request {
+  baseUrl: https://www.googleapis.com
+}
+
+docs {
+  Google APIs called internally by `backend/src/drive.js` when the library API uploads, verifies, shares, streams, or deletes songs in the JamendoJam Drive folder.
+  
+  Requires a short-lived Google access token (refresh via OAuth token endpoint).
+}

@@ -1,0 +1,41 @@
+meta {
+  name: POST Presign Upload
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/v1/library/presign
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{firebaseIdToken}}
+}
+
+body:json {
+  {
+    "trackId": "{{trackId}}",
+    "fileName": "{{fileName}}",
+    "contentType": "{{contentType}}"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.uploadUrl: isDefined
+}
+
+script:post-response {
+  if (res.getStatus() === 200) {
+    const body = res.getBody();
+    if (body && body.uploadUrl) {
+      bru.setVar("lastUploadUrl", body.uploadUrl);
+    }
+    if (body && body.objectKey) {
+      bru.setVar("lastObjectKey", body.objectKey);
+    }
+  }
+}

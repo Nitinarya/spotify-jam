@@ -1,0 +1,20 @@
+meta {
+  name: DELETE File
+  type: http
+  seq: 6
+}
+
+delete {
+  url: {{baseUrl}}/drive/v3/files/{{fileId}}
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{accessToken}}
+  X-Goog-User-Project: {{quotaProject}}
+}
+
+assert {
+  res.status: in [200, 204]
+}

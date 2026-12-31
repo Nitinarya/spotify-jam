@@ -1,0 +1,19 @@
+meta {
+  name: PUT Resumable Upload Bytes
+  type: http
+  seq: 2
+}
+
+put {
+  url: {{uploadUrl}}
+  body: text
+  auth: none
+}
+
+headers {
+  Content-Type: {{contentType}}
+}
+
+body:text {
+  (binary audio bytes — Android app PUTs the file here using the Location URL from Init Resumable Upload)
+}

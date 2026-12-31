@@ -1,0 +1,36 @@
+meta {
+  name: POST Refresh Access Token
+  type: http
+  seq: 1
+}
+
+post {
+  url: https://oauth2.googleapis.com/token
+  body: formUrlEncoded
+  auth: none
+}
+
+headers {
+  Content-Type: application/x-www-form-urlencoded
+}
+
+body:form-urlencoded {
+  client_id: {{clientId}}
+  client_secret: {{clientSecret}}
+  refresh_token: {{refreshToken}}
+  grant_type: refresh_token
+}
+
+assert {
+  res.status: eq 200
+  res.body.access_token: isDefined
+}
+
+script:post-response {
+  if (res.getStatus() === 200) {
+    const token = res.getBody().access_token;
+    if (token) {
+      bru.setEnvVar("accessToken", token);
+    }
+  }
+}

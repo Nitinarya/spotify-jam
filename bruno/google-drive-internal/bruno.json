@@ -1,0 +1,9 @@
+{
+  "version": "1",
+  "name": "Google Drive Internal APIs",
+  "type": "collection",
+  "ignore": [
+    "node_modules",
+    ".git"
+  ]
+}

@@ -1,0 +1,42 @@
+meta {
+  name: POST Save Track
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/v1/library/tracks
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{firebaseIdToken}}
+}
+
+body:json {
+  {
+    "id": "{{trackId}}",
+    "trackName": "{{trackName}}",
+    "artistName": "{{artistName}}",
+    "durationMs": 180000,
+    "objectKey": "{{objectKey}}",
+    "thumbnailUrl": ""
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.track.id: isDefined
+}
+
+script:post-response {
+  if (res.getStatus() === 200) {
+    const track = res.getBody() && res.getBody().track;
+    if (track && track.objectKey) {
+      bru.setEnvVar("objectKey", track.objectKey);
+      bru.setEnvVar("fileId", track.objectKey);
+    }
+  }
+}

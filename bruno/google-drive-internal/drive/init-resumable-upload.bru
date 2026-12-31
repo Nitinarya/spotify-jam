@@ -1,0 +1,49 @@
+meta {
+  name: POST Init Resumable Upload
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/upload/drive/v3/files?uploadType=resumable&fields=id,name,webContentLink,webViewLink
+  body: json
+  auth: none
+}
+
+params:query {
+  uploadType: resumable
+  fields: id,name,webContentLink,webViewLink
+}
+
+headers {
+  Authorization: Bearer {{accessToken}}
+  Content-Type: application/json; charset=UTF-8
+  X-Upload-Content-Type: {{contentType}}
+  X-Goog-User-Project: {{quotaProject}}
+}
+
+body:json {
+  {
+    "name": "{{ownerUid}}_{{trackId}}_{{fileName}}",
+    "parents": [
+      "{{folderId}}"
+    ],
+    "mimeType": "{{contentType}}",
+    "appProperties": {
+      "ownerUid": "{{ownerUid}}",
+      "trackId": "{{trackId}}",
+      "source": "jamendo-jam"
+    }
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  const location = res.getHeader("location") || res.getHeader("Location");
+  if (location) {
+    bru.setEnvVar("uploadUrl", location);
+  }
+}
